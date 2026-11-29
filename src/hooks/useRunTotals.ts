@@ -3,7 +3,6 @@ import { AppState } from 'react-native';
 import { askHealth, getRunTotalsByDay, Unit } from '../lib/health';
 import { Challenge, challengeRange } from '../lib/dates';
 
-/** Per-day running totals for the challenge month, refreshed on foreground. */
 export function useRunTotals(challenge: Challenge, unit: Unit) {
   const [totals, setTotals] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);

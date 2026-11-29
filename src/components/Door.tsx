@@ -1,12 +1,31 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { DoorState } from '../lib/dayState';
 import { Unit } from '../lib/health';
 
-type Props = { day: number; state: DoorState; target: number; total: number; unit: Unit };
+type Props = {
+  day: number;
+  state: DoorState;
+  target: number;
+  total: number;
+  unit: Unit;
+  revealed: boolean;
+  onReveal: () => void;
+};
 
 const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
 
-export function Door({ day, state, target, total, unit }: Props) {
+export function Door({ day, state, target, total, unit, revealed, onReveal }: Props) {
+  if ((state === 'peek' || state === 'today') && !revealed) {
+    return (
+      <Pressable style={[styles.door, styles.ready]} onPress={onReveal}>
+        <Text style={styles.day}>{day}</Text>
+        <View style={styles.body}>
+          <Text style={styles.icon}>🎁</Text>
+          <Text style={styles.sub}>tap to open</Text>
+        </View>
+      </Pressable>
+    );
+  }
   return (
     <View style={[styles.door, styles[state]]}>
       <Text style={[styles.day, state === 'locked' && styles.lockedText]}>{day}</Text>
@@ -60,6 +79,7 @@ const styles = StyleSheet.create({
   lockedText: { color: '#9aa' },
   locked: { backgroundColor: '#1f3a33' },
   peek: { backgroundColor: '#2f6b57', borderWidth: 2, borderColor: '#f2c14e', borderStyle: 'dashed' },
+  ready: { backgroundColor: '#1f3a33', borderWidth: 2, borderColor: '#f2c14e' },
   today: { backgroundColor: '#c0392b', borderWidth: 3, borderColor: '#f2c14e' },
   complete: { backgroundColor: '#2e8b57' },
   missed: { backgroundColor: '#6b6b6b' },

@@ -1,27 +1,30 @@
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Door } from '../components/Door';
+import { useRevealed } from '../hooks/useRevealed';
 import { useRunTotals } from '../hooks/useRunTotals';
-import { CHALLENGE_DAYS, currentChallenge, dateForDay, daysUntilStart, todayNumber } from '../lib/dates';
+import { DevPanel } from '../dev/DevPanel';
+import { useClock } from '../dev/ClockContext';
+import { CHALLENGE_DAYS, dateForDay } from '../lib/dates';
 import { dayState } from '../lib/dayState';
-import { dateKey, Unit } from '../lib/health';
-import { Order, targetsFor } from '../lib/targets';
+import { dateKey } from '../lib/health';
+import type { Settings } from '../lib/settings';
+import { targetsFor } from '../lib/targets';
 
-// TODO(004): replace with saved settings from setup.
-const UNIT: Unit = 'km';
-const ORDER: Order = 'progressive';
 const COLUMNS = 4;
 
-export function CalendarScreen() {
-  const challenge = currentChallenge();
-  const today = todayNumber(challenge);
-  const targets = targetsFor(ORDER);
-  const { totals, loading, error, refresh } = useRunTotals(challenge, UNIT);
+type Props = { settings: Settings; onOpenSettings: () => void };
+
+export function CalendarScreen({ settings, onOpenSettings }: Props) {
+  const { challenge, today, evening } = useClock();
+  const targets = targetsFor(settings.order);
+  const { totals, loading, error, refresh } = useRunTotals(challenge, settings.unit);
+  const { revealed, reveal } = useRevealed();
 
   const days = Array.from({ length: CHALLENGE_DAYS }, (_, i) => i + 1);
   const rows = Array.from({ length: CHALLENGE_DAYS / COLUMNS }, (_, r) =>
     days.slice(r * COLUMNS, r * COLUMNS + COLUMNS),
   );
-  const countdown = daysUntilStart(challenge);
+  const countdown = Math.max(0, 1 - today);
 
   return (
     <ScrollView
@@ -29,7 +32,12 @@ export function CalendarScreen() {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} tintColor="#fff" />}
     >
-      <Text style={styles.title}>Advent of Running</Text>
+      <View style={styles.header}>
+        <Text style={styles.title}>Advent of Running</Text>
+        <Pressable onPress={onOpenSettings} hitSlop={12}>
+          <Text style={styles.gear}>⚙️</Text>
+        </Pressable>
+      </View>
       {countdown > 0 && (
         <Text style={styles.subtitle}>
           Starts in {countdown} {countdown === 1 ? 'day' : 'days'}
@@ -41,20 +49,25 @@ export function CalendarScreen() {
         <View key={r} style={styles.row}>
           {row.map(day => {
             const target = targets[day - 1];
-            const total = totals[dateKey(dateForDay(challenge, day))] ?? 0;
+            const key = dateKey(dateForDay(challenge, day));
+            const total = totals[key] ?? 0;
             return (
               <Door
                 key={day}
                 day={day}
-                state={dayState(day, today, total, target)}
+                state={dayState(day, today, total, target, evening)}
                 target={target}
                 total={total}
-                unit={UNIT}
+                unit={settings.unit}
+                revealed={revealed.has(key)}
+                onReveal={() => reveal(key)}
               />
             );
           })}
         </View>
       ))}
+
+      <DevPanel />
     </ScrollView>
   );
 }
@@ -62,7 +75,9 @@ export function CalendarScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#0f2620' },
   content: { padding: 12, paddingTop: 72, paddingBottom: 40 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 28, fontWeight: '800', color: '#fff', textAlign: 'center' },
+  gear: { fontSize: 22, marginLeft: 12 },
   subtitle: { fontSize: 16, color: '#f2c14e', textAlign: 'center', marginTop: 4 },
   error: { color: '#ff8a80', textAlign: 'center', marginTop: 8 },
   row: { flexDirection: 'row', marginTop: 4 },

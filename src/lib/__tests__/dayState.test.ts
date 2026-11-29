@@ -5,8 +5,9 @@ describe('dayState', () => {
     expect(dayState(10, 5, 0, 10)).toBe('locked');
   });
 
-  it('peeks at tomorrow', () => {
-    expect(dayState(6, 5, 0, 6)).toBe('peek');
+  it('keeps tomorrow locked until 8pm, then peeks', () => {
+    expect(dayState(6, 5, 0, 6, false)).toBe('locked');
+    expect(dayState(6, 5, 0, 6, true)).toBe('peek');
   });
 
   it('shows today in progress until target is hit', () => {
@@ -29,8 +30,9 @@ describe('dayState', () => {
     expect(dayState(5, 6, 4.99, 5)).toBe('missed');
   });
 
-  it('before Dec 1: day 1 peeks on Nov 30, everything else locked', () => {
-    expect(dayState(1, 0, 0, 1)).toBe('peek');
+  it('before Dec 1: day 1 peeks from 8pm on Nov 30, everything else locked', () => {
+    expect(dayState(1, 0, 0, 1)).toBe('locked');
+    expect(dayState(1, 0, 0, 1, true)).toBe('peek');
     expect(dayState(2, 0, 0, 2)).toBe('locked');
     expect(dayState(1, -3, 0, 1)).toBe('locked');
   });
