@@ -23,9 +23,18 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      ["@kingstinct/react-native-healthkit", {
-        "NSHealthShareUsageDescription": "Reads your runs to fill in your advent calendar."
-      }]
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "Reads your runs to fill in your advent calendar."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ]
     ]
   }
 }

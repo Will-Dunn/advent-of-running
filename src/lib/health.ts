@@ -6,6 +6,7 @@ import {
 } from '@kingstinct/react-native-healthkit';
 
 export type Unit = 'km' | 'mi';
+export type Run = { start: Date; distance: number };
 
 const METERS_PER: Record<string, number> = {
   m: 1,
@@ -26,17 +27,13 @@ export function dateKey(d: Date): string {
   return `${y}-${m}-${day}`;
 }
 
-function toUnit(q: { quantity: number; unit: string } | undefined, unit: Unit): number {
+export function toUnit(q: { quantity: number; unit: string } | undefined, unit: Unit): number {
   if (!q) return 0;
   const meters = q.quantity * (METERS_PER[q.unit] ?? 1);
   return meters / METERS_PER[unit];
 }
 
-export async function getRunTotalsByDay(
-  start: Date,
-  end: Date,
-  unit: Unit,
-): Promise<Record<string, number>> {
+export async function getRuns(start: Date, end: Date, unit: Unit): Promise<Run[]> {
   const workouts = await queryWorkoutSamples({
     limit: 0,
     filter: {
@@ -44,20 +41,32 @@ export async function getRunTotalsByDay(
       date: { startDate: start, endDate: end },
     },
   });
+  return workouts
+    .map(w => ({ start: new Date(w.startDate), distance: toUnit(w.totalDistance, unit) }))
+    .sort((a, b) => a.start.getTime() - b.start.getTime());
+}
 
+export function totalsByDay(runs: Run[]): Record<string, number> {
   const totals: Record<string, number> = {};
-  for (const w of workouts) {
-    const key = dateKey(new Date(w.startDate));
-    totals[key] = (totals[key] ?? 0) + toUnit(w.totalDistance, unit);
+  for (const r of runs) {
+    const key = dateKey(r.start);
+    totals[key] = (totals[key] ?? 0) + r.distance;
   }
   return totals;
 }
 
-export async function runDistanceToday(unit: Unit): Promise<number> {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
-  const totals = await getRunTotalsByDay(start, end, unit);
-  return totals[dateKey(start)] ?? 0;
+export async function getRunTotalsByDay(
+  start: Date,
+  end: Date,
+  unit: Unit,
+): Promise<Record<string, number>> {
+  return totalsByDay(await getRuns(start, end, unit));
+}
+
+export async function hasAnyRuns(): Promise<boolean> {
+  const workouts = await queryWorkoutSamples({
+    limit: 1,
+    filter: { workoutActivityType: WorkoutActivityType.running },
+  });
+  return workouts.length > 0;
 }

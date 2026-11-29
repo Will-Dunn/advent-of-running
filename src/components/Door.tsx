@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { DoorState } from '../lib/dayState';
+import { formatDistance as fmt } from '../lib/format';
 import { Unit } from '../lib/health';
 
 type Props = {
@@ -10,11 +11,10 @@ type Props = {
   unit: Unit;
   revealed: boolean;
   onReveal: () => void;
+  onOpen: () => void;
 };
 
-const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
-
-export function Door({ day, state, target, total, unit, revealed, onReveal }: Props) {
+export function Door({ day, state, target, total, unit, revealed, onReveal, onOpen }: Props) {
   if ((state === 'peek' || state === 'today') && !revealed) {
     return (
       <Pressable style={[styles.door, styles.ready]} onPress={onReveal}>
@@ -26,11 +26,12 @@ export function Door({ day, state, target, total, unit, revealed, onReveal }: Pr
       </Pressable>
     );
   }
+  const openable = state === 'today' || state === 'complete' || state === 'missed';
   return (
-    <View style={[styles.door, styles[state]]}>
+    <Pressable style={[styles.door, styles[state]]} onPress={onOpen} disabled={!openable}>
       <Text style={[styles.day, state === 'locked' && styles.lockedText]}>{day}</Text>
       <View style={styles.body}>{content(state, target, total, unit)}</View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -41,29 +42,29 @@ function content(state: DoorState, target: number, total: number, unit: Unit) {
     case 'peek':
       return (
         <>
-          <Text style={styles.target}>{target} {unit}</Text>
+          <Text style={styles.target}>{fmt(target)} {unit}</Text>
           <Text style={styles.sub}>tomorrow</Text>
         </>
       );
     case 'today':
       return (
         <>
-          <Text style={styles.target}>{target} {unit}</Text>
-          <Text style={styles.sub}>{fmt(total)} / {target}</Text>
+          <Text style={styles.target}>{fmt(target)} {unit}</Text>
+          <Text style={styles.sub}>{fmt(total)} / {fmt(target)}</Text>
         </>
       );
     case 'complete':
       return (
         <>
           <Text style={styles.icon}>✅</Text>
-          <Text style={styles.sub}>{target} {unit}</Text>
+          <Text style={styles.sub}>{fmt(target)} {unit}</Text>
         </>
       );
     case 'missed':
       return (
         <>
           <Text style={styles.icon}>❌</Text>
-          <Text style={styles.sub}>{fmt(total)} / {target}</Text>
+          <Text style={styles.sub}>{fmt(total)} / {fmt(target)}</Text>
         </>
       );
   }

@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState } from 'react-native';
-import { askHealth, getRunTotalsByDay, Unit } from '../lib/health';
+import { askHealth, getRuns, hasAnyRuns, Run, totalsByDay, Unit } from '../lib/health';
 import { Challenge, challengeRange } from '../lib/dates';
 
 export function useRunTotals(challenge: Challenge, unit: Unit) {
-  const [totals, setTotals] = useState<Record<string, number>>({});
+  const [runs, setRuns] = useState<Run[]>([]);
+  const [noRunsEver, setNoRunsEver] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -12,7 +13,9 @@ export function useRunTotals(challenge: Challenge, unit: Unit) {
     setLoading(true);
     try {
       const { start, end } = challengeRange(challenge);
-      setTotals(await getRunTotalsByDay(start, end, unit));
+      const found = await getRuns(start, end, unit);
+      setRuns(found);
+      setNoRunsEver(found.length === 0 && !(await hasAnyRuns()));
       setError(null);
     } catch (e) {
       setError(String(e));
@@ -29,5 +32,7 @@ export function useRunTotals(challenge: Challenge, unit: Unit) {
     return () => sub.remove();
   }, [refresh]);
 
-  return { totals, loading, error, refresh };
+  const totals = useMemo(() => totalsByDay(runs), [runs]);
+
+  return { runs, totals, noRunsEver, loading, error, refresh };
 }

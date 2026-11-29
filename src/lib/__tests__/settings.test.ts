@@ -10,11 +10,16 @@ describe('settings', () => {
   });
 
   it('parses valid saved settings', () => {
-    expect(parseSettings('{"unit":"mi","order":"progressive","seed":42}')).toEqual({
+    expect(parseSettings('{"unit":"mi","order":"random","seed":42,"max":3}')).toEqual({
       unit: 'mi',
-      order: 'progressive',
+      order: 'random',
       seed: 42,
+      max: 3,
     });
+  });
+
+  it('defaults max to 24 for settings saved before max existed', () => {
+    expect(parseSettings('{"unit":"km","order":"progressive","seed":1}')?.max).toBe(24);
   });
 
   it('treats missing or bad data as "not set up"', () => {

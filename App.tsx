@@ -1,11 +1,15 @@
 import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { ClockProvider, useClock } from './src/dev/ClockContext';
+import { useReminders } from './src/hooks/useReminders';
 import { useSettings } from './src/hooks/useSettings';
 import { askHealth } from './src/lib/health';
+import { configureNotifications } from './src/lib/notifications';
 import { isLocked, Settings } from './src/lib/settings';
 import { CalendarScreen } from './src/screens/CalendarScreen';
 import { SetupScreen } from './src/screens/SetupScreen';
+
+configureNotifications();
 
 export default function App() {
   return (
@@ -20,6 +24,7 @@ function Root() {
   const { settings, loaded, save } = useSettings();
   const { today } = useClock();
   const [editing, setEditing] = useState(false);
+  useReminders(settings);
 
   if (!loaded) return null;
 
