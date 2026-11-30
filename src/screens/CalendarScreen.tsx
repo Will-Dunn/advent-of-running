@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { DayDetail } from '../components/DayDetail';
 import { Door } from '../components/Door';
 import { useRevealed } from '../hooks/useRevealed';
@@ -9,7 +9,7 @@ import { useClock } from '../dev/ClockContext';
 import { CHALLENGE_DAYS, dateForDay } from '../lib/dates';
 import { dayState } from '../lib/dayState';
 import { formatDistance } from '../lib/format';
-import { dateKey } from '../lib/health';
+import { dateKey, HEALTH_ACCESS_HELP, HEALTH_APP_NAME, openHealthSettings } from '../lib/health';
 import type { Settings } from '../lib/settings';
 import { summarize } from '../lib/summary';
 import { targetsFor } from '../lib/targets';
@@ -20,8 +20,8 @@ type Props = { settings: Settings; onOpenSettings: () => void };
 
 export function CalendarScreen({ settings, onOpenSettings }: Props) {
   const { challenge, today, evening } = useClock();
-  const targets = targetsFor(settings.order, settings.seed, settings.max);
-  const { runs, totals, noRunsEver, loading, error, refresh } = useRunTotals(challenge, settings.unit);
+  const targets = targetsFor(settings);
+  const { runs, totals, noRunsEver, loading, error, refresh } = useRunTotals(challenge, settings.unit, settings);
   const { revealed, reveal } = useRevealed();
   const [openDay, setOpenDay] = useState<number | null>(null);
 
@@ -68,11 +68,10 @@ export function CalendarScreen({ settings, onOpenSettings }: Props) {
       {noRunsEver && !loading && (
         <View style={styles.hint}>
           <Text style={styles.hintText}>
-            No runs found in Apple Health. If you track runs, check access in the Health app: your
-            profile → Apps → advent-of-running → turn on Workouts.
+            No runs found in {HEALTH_APP_NAME}. If you track runs, check access. {HEALTH_ACCESS_HELP}
           </Text>
-          <Pressable style={styles.hintBtn} onPress={() => Linking.openURL('x-apple-health://')}>
-            <Text style={styles.hintBtnText}>Open Health</Text>
+          <Pressable style={styles.hintBtn} onPress={openHealthSettings}>
+            <Text style={styles.hintBtnText}>Open {HEALTH_APP_NAME}</Text>
           </Pressable>
         </View>
       )}

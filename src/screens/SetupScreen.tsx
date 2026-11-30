@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { Unit } from '../lib/health';
 import { newSeed, Settings } from '../lib/settings';
-import { DEFAULT_MAX, MIN_MAX, normalizeMax, Order, stepFor } from '../lib/targets';
+import { DEFAULT_MAX, DEFAULT_MIN, MIN_MAX, normalizeMax, normalizeMin, Order, stepFor } from '../lib/targets';
 
 type Props = {
   initial: Settings | null;
@@ -15,14 +15,28 @@ export function SetupScreen({ initial, locked, onSave, onClose }: Props) {
   const [unit, setUnit] = useState<Unit>(initial?.unit ?? 'km');
   const [order, setOrder] = useState<Order>(initial?.order ?? 'progressive');
   const [maxText, setMaxText] = useState(String(initial?.max ?? DEFAULT_MAX));
+  const [minText, setMinText] = useState(String(initial?.min ?? DEFAULT_MIN));
+  const [includeWalks, setIncludeWalks] = useState(initial?.includeWalks ?? false);
 
-  const max = normalizeMax(Number(maxText.replace(',', '.')));
+  const toNumber = (s: string) => Number(s.replace(',', '.'));
+  const max = normalizeMax(toNumber(maxText));
+  const min = max === null ? null : normalizeMin(toNumber(minText), max);
   const step = max === null ? 1 : stepFor(max);
+  const valid = max !== null && min !== null;
 
   const save = () => {
-    if (max === null) return;
-    onSave({ unit, order, max, seed: initial?.seed ?? newSeed() });
+    if (max === null || min === null) return;
+    onSave({ unit, order, max, min, includeWalks, seed: initial?.seed ?? newSeed() });
   };
+
+  const hint =
+    max === null
+      ? `Longest day must be at least ${MIN_MAX} ${unit}.`
+      : min === null
+        ? `Shortest day must be more than 0 and less than ${max} ${unit}.`
+        : `Days range from ${min} to ${max} ${unit} in ${step === 1 ? '1' : '0.25'} ${unit} steps, ${
+            order === 'progressive' ? 'getting longer each day' : 'in a surprise order'
+          }.`;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -49,32 +63,31 @@ export function SetupScreen({ initial, locked, onSave, onClose }: Props) {
         ]}
       />
 
+      <Text style={styles.label}>What counts</Text>
+      <Choice<'runs' | 'walks'>
+        value={includeWalks ? 'walks' : 'runs'}
+        onChange={v => setIncludeWalks(v === 'walks')}
+        disabled={locked}
+        options={[
+          { value: 'runs', label: 'Runs only' },
+          { value: 'walks', label: 'Runs + walks' },
+        ]}
+      />
+
+      <Text style={styles.label}>Shortest day</Text>
+      <DistanceInput value={minText} onChange={setMinText} unit={unit} bad={max !== null && min === null} locked={locked} />
+
       <Text style={styles.label}>Longest day</Text>
-      <View style={styles.maxRow}>
-        <TextInput
-          style={[styles.input, max === null && styles.inputBad]}
-          value={maxText}
-          onChangeText={setMaxText}
-          editable={!locked}
-          keyboardType="decimal-pad"
-          selectTextOnFocus
-        />
-        <Text style={styles.unit}>{unit}</Text>
-      </View>
-      <Text style={styles.hint}>
-        {max === null
-          ? `Enter a distance of at least ${MIN_MAX}.`
-          : `Days range from 1 to ${max} ${unit} in ${step === 1 ? '1' : '0.25'} ${unit} steps, ${
-              order === 'progressive' ? 'getting longer each day' : 'in a surprise order'
-            }.`}
-      </Text>
+      <DistanceInput value={maxText} onChange={setMaxText} unit={unit} bad={max === null} locked={locked} />
+
+      <Text style={styles.hint}>{hint}</Text>
 
       {!initial && (
         <Text style={styles.warn}>Settings can't be changed once December starts.</Text>
       )}
 
       {!locked && (
-        <Pressable style={[styles.primary, max === null && styles.pillOff]} onPress={save} disabled={max === null}>
+        <Pressable style={[styles.primary, !valid && styles.pillOff]} onPress={save} disabled={!valid}>
           <Text style={styles.primaryText}>{initial ? 'Save' : 'Start'}</Text>
         </Pressable>
       )}
@@ -84,6 +97,28 @@ export function SetupScreen({ initial, locked, onSave, onClose }: Props) {
         </Pressable>
       )}
     </ScrollView>
+  );
+}
+
+function DistanceInput(p: {
+  value: string;
+  onChange: (v: string) => void;
+  unit: Unit;
+  bad: boolean;
+  locked: boolean;
+}) {
+  return (
+    <View style={styles.maxRow}>
+      <TextInput
+        style={[styles.input, p.bad && styles.inputBad]}
+        value={p.value}
+        onChangeText={p.onChange}
+        editable={!p.locked}
+        keyboardType="decimal-pad"
+        selectTextOnFocus
+      />
+      <Text style={styles.unit}>{p.unit}</Text>
+    </View>
   );
 }
 

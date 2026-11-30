@@ -32,7 +32,7 @@ describe('scheduleReminders', () => {
     expect(order).toEqual(['cancel', 'schedule', 'schedule']);
     expect(mocked.scheduleNotificationAsync).toHaveBeenCalledWith({
       content: { title: 't', body: 'b1' },
-      trigger: { type: 'date', date },
+      trigger: { type: 'date', date, channelId: 'reminders' },
     });
   });
 });

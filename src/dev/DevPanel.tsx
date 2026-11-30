@@ -22,7 +22,7 @@ export function DevPanel({ settings }: { settings: Settings }) {
     setOverride({ ...override, evening: override.evening === null ? true : override.evening ? false : null });
   const reset = () => setOverride({ month: null, today: null, evening: null });
   const testNotification = () => {
-    const targets = targetsFor(settings.order, settings.seed, settings.max);
+    const targets = targetsFor(settings);
     const first = buildReminders(currentChallenge(), targets, settings.unit, new Date(0))[0];
     scheduleTestNotification(first.body).catch(() => {});
   };

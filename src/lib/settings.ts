@@ -1,8 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Unit } from './health';
-import { DEFAULT_MAX, normalizeMax, Order } from './targets';
+import { DEFAULT_MAX, DEFAULT_MIN, normalizeMax, normalizeMin, Order } from './targets';
 
-export type Settings = { unit: Unit; order: Order; seed: number; max: number };
+export type Settings = {
+  unit: Unit;
+  order: Order;
+  seed: number;
+  max: number;
+  min: number;
+  includeWalks: boolean;
+};
 
 const KEY = 'settings:v1';
 
@@ -19,7 +26,10 @@ export function parseSettings(raw: string | null): Settings | null {
       (s.order === 'progressive' || s.order === 'random') &&
       Number.isInteger(s.seed);
     const max = s.max === undefined ? DEFAULT_MAX : normalizeMax(s.max);
-    return ok && max !== null ? { unit: s.unit, order: s.order, seed: s.seed, max } : null;
+    if (!ok || max === null) return null;
+    const min = normalizeMin(s.min === undefined ? DEFAULT_MIN : s.min, max);
+    if (min === null) return null;
+    return { unit: s.unit, order: s.order, seed: s.seed, max, min, includeWalks: s.includeWalks === true };
   } catch {
     return null;
   }

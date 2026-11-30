@@ -1,11 +1,14 @@
-import { distances, normalizeMax, shuffle, stepFor, targetsFor } from '../targets';
+import { distances, normalizeMax, normalizeMin, shuffle, stepFor, targetsFor } from '../targets';
+
+const opts = (o: Partial<Parameters<typeof targetsFor>[0]> = {}) =>
+  ({ order: 'progressive' as const, seed: 1, max: 24, min: 1, ...o });
 
 const sorted = (a: number[]) => [...a].sort((x, y) => x - y);
 const unique = (a: number[]) => [...new Set(a)].sort((x, y) => x - y);
 
 describe('distances', () => {
   it('defaults to 1–24, one per day', () => {
-    expect(targetsFor('progressive', 1)).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
+    expect(targetsFor(opts())).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
   });
 
   it('10k max gives whole numbers 1–10 with repeats, getting longer', () => {
@@ -40,14 +43,39 @@ describe('normalizeMax', () => {
   });
 });
 
+describe('minimum distance', () => {
+  it('starts from the minimum instead of 1', () => {
+    const d = distances(10, 3);
+    expect(unique(d)).toEqual([3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(d[0]).toBe(3);
+    expect(d[23]).toBe(10);
+  });
+
+  it('works with quarter steps', () => {
+    expect(unique(distances(3, 1.5))).toEqual([1.5, 1.75, 2, 2.25, 2.5, 2.75, 3]);
+  });
+
+  it('must be above 0 and below the max, rounded to the step', () => {
+    expect(normalizeMin(3.4, 10)).toBe(3);
+    expect(normalizeMin(1.6, 3)).toBe(1.5);
+    expect(normalizeMin(10, 10)).toBeNull();
+    expect(normalizeMin(12, 10)).toBeNull();
+    expect(normalizeMin(0, 10)).toBeNull();
+    expect(normalizeMin(0.3, 10)).toBeNull();
+    expect(normalizeMin(0.5, 3)).toBe(0.5);
+  });
+});
+
 describe('random order', () => {
   it('is the same for the same seed', () => {
-    expect(targetsFor('random', 42, 10)).toEqual(targetsFor('random', 42, 10));
+    expect(targetsFor(opts({ order: 'random', seed: 42, max: 10 }))).toEqual(
+      targetsFor(opts({ order: 'random', seed: 42, max: 10 })),
+    );
   });
 
   it('uses exactly the same distances as progressive', () => {
-    expect(sorted(targetsFor('random', 7, 10))).toEqual(distances(10));
-    expect(sorted(targetsFor('random', 7))).toEqual(distances(24));
+    expect(sorted(targetsFor(opts({ order: 'random', seed: 7, max: 10 })))).toEqual(distances(10));
+    expect(sorted(targetsFor(opts({ order: 'random', seed: 7, max: 10, min: 4 })))).toEqual(distances(10, 4));
   });
 
   it('differs between seeds', () => {

@@ -11,8 +11,8 @@ export function useReminders(settings: Settings | null) {
     (async () => {
       if (!(await ensureNotificationPermission())) return;
       const challenge = currentChallenge();
-      const targets = targetsFor(settings.order, settings.seed, settings.max);
+      const targets = targetsFor(settings);
       await scheduleReminders(buildReminders(challenge, targets, settings.unit, new Date()));
     })().catch(() => {});
-  }, [settings?.unit, settings?.order, settings?.seed, settings?.max]);
+  }, [settings?.unit, settings?.order, settings?.seed, settings?.max, settings?.min]);
 }

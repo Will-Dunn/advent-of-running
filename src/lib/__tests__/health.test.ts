@@ -1,7 +1,7 @@
 jest.mock('@kingstinct/react-native-healthkit', () => ({
   requestAuthorization: jest.fn(),
   queryWorkoutSamples: jest.fn(),
-  WorkoutActivityType: { running: 37 },
+  WorkoutActivityType: { running: 37, walking: 52 },
   WorkoutTypeIdentifier: 'HKWorkoutTypeIdentifier',
 }));
 import * as HK from '@kingstinct/react-native-healthkit';
@@ -47,6 +47,31 @@ describe('getRunTotalsByDay', () => {
     expect(totals['2026-12-03']).toBeCloseTo(5.1);
     expect(totals['2026-12-04']).toBe(4);
     expect(totals['2026-12-05']).toBe(0);
+  });
+});
+
+describe('walks setting', () => {
+  it('asks Health for running or walking workouts when walks are included', async () => {
+    query.mockResolvedValue([]);
+    const start = new Date(2026, 11, 1);
+    const end = new Date(2026, 11, 25);
+    await getRuns(start, end, 'km', { includeWalks: true });
+    expect(query).toHaveBeenCalledWith({
+      limit: 0,
+      filter: {
+        OR: [{ workoutActivityType: 37 }, { workoutActivityType: 52 }],
+        date: { startDate: start, endDate: end },
+      },
+    });
+  });
+
+  it('checks for any walk too when deciding whether to show the no-runs hint', async () => {
+    query.mockResolvedValue([]);
+    await hasAnyRuns({ includeWalks: true });
+    expect(query).toHaveBeenCalledWith({
+      limit: 1,
+      filter: { OR: [{ workoutActivityType: 37 }, { workoutActivityType: 52 }] },
+    });
   });
 });
 

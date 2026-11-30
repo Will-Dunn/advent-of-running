@@ -1,5 +1,8 @@
+import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import type { Reminder } from './reminders';
+
+export const ANDROID_CHANNEL = 'reminders';
 
 export function configureNotifications() {
   Notifications.setNotificationHandler({
@@ -13,16 +16,23 @@ export function configureNotifications() {
 }
 
 export async function ensureNotificationPermission(): Promise<boolean> {
-  const ok = (s?: Notifications.IosAuthorizationStatus) =>
-    s === Notifications.IosAuthorizationStatus.AUTHORIZED ||
-    s === Notifications.IosAuthorizationStatus.PROVISIONAL;
+  const ok = (p: Notifications.NotificationPermissionsStatus) =>
+    p.granted ||
+    p.ios?.status === Notifications.IosAuthorizationStatus.AUTHORIZED ||
+    p.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
 
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL, {
+      name: 'Daily reminders',
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
+  }
   const current = await Notifications.getPermissionsAsync();
-  if (ok(current.ios?.status)) return true;
+  if (ok(current)) return true;
   const result = await Notifications.requestPermissionsAsync({
     ios: { allowAlert: true, allowBadge: false, allowSound: true },
   });
-  return ok(result.ios?.status);
+  return ok(result);
 }
 
 export async function scheduleReminders(reminders: Reminder[]): Promise<number> {
@@ -30,7 +40,11 @@ export async function scheduleReminders(reminders: Reminder[]): Promise<number> 
   for (const r of reminders) {
     await Notifications.scheduleNotificationAsync({
       content: { title: r.title, body: r.body },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.date },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: r.date,
+        channelId: ANDROID_CHANNEL,
+      },
     });
   }
   return reminders.length;
@@ -42,6 +56,7 @@ export async function scheduleTestNotification(body: string, seconds = 10): Prom
     trigger: {
       type: Notifications.SchedulableTriggerInputTypes.DATE,
       date: new Date(Date.now() + seconds * 1000),
+      channelId: ANDROID_CHANNEL,
     },
   });
 }
